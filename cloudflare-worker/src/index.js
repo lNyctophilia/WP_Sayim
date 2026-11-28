@@ -192,9 +192,6 @@ async function sendNotificationAndLog(db, fcm, { userId, title, body, type, rela
           notification: {
             title,
             body,
-            // Mutlak URL — göreli path CF Worker domain'ine işaret eder, app domain'ine değil
-            icon: `${appBaseUrl}icons/Icon-192.png`,
-            badge: `${appBaseUrl}icons/Icon-192.png`,
             requireInteraction: true,
             vibrate: [200, 100, 200],
           },
@@ -541,8 +538,6 @@ async function handleTestNotification(body, db, fcm, env) {
           notification: {
             title: 'Test Bildirimi',
             body: 'Uygulama kapalıyken (veya arka plandayken) de bildirim alabiliyorsunuz. Harika!',
-            icon: `${appUrl}icons/Icon-192.png`,
-            badge: `${appUrl}icons/Icon-192.png`,
             requireInteraction: true,
             vibrate: [200, 100, 200],
           },

@@ -52,7 +52,6 @@ void showWebNotification(String title, String body) {
 
               await reg.showNotification(newTitle, {
                 body: newBody,
-                icon: 'icons/Icon-192.png',
                 vibrate: [200, 100, 200],
                 requireInteraction: true,
                 tag: tag,
