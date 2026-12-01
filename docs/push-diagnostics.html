@@ -9,13 +9,17 @@
 <script>
   async function render(toggle = false) {
     const button = document.getElementById('toggle');
+    const refreshBtn = document.getElementById('refresh');
+    refreshBtn.disabled = true;
     try {
       let data = await wpSayimDiagnostics.read();
       if (toggle) data = await wpSayimDiagnostics.enable(!data.enabled);
       button.textContent = data.enabled ? 'Kaydı kapat ve sil' : 'Bu cihazda etkinleştir';
       button.disabled = false;
-      document.getElementById('status').textContent = !data.enabled ? 'Kapalı' :
+      const statusText = !data.enabled ? 'Kapalı' :
         data.active ? 'Kayıt etkin' : 'Test hesabının token kaydı bekleniyor';
+      document.getElementById('status').textContent = statusText +
+        ' (Son yenileme: ' + new Date().toLocaleTimeString('tr-TR') + ')';
       document.getElementById('events').replaceChildren(...data.events.slice().reverse().map(item => {
         const li = document.createElement('li');
         const detail = item.event === 'token-saved' ? 'Token Firestore’a yazıldı' :
@@ -26,6 +30,8 @@
       }));
     } catch {
       document.getElementById('status').textContent = 'Cihazdaki tanı kaydına erişilemedi.';
+    } finally {
+      refreshBtn.disabled = false;
     }
   }
   document.getElementById('toggle').onclick = () => render(true);

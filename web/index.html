@@ -105,11 +105,19 @@
     
     // Cache ve Service Worker temizleme yardımcı fonksiyonu
     async function _clearCachesAndSW() {
-      if (window.caches) {
+      const base = new URL('.', document.baseURI);
+      if (window.caches && base.pathname !== '/') {
         try {
-          const names = await caches.keys();
-          await Promise.all(names.map(name => caches.delete(name)));
-          console.log('[PWA Update] Tüm önbellek (cache) başarıyla silindi.');
+          for (const name of await caches.keys()) {
+            const cache = await caches.open(name);
+            for (const request of await cache.keys()) {
+              const url = new URL(request.url);
+              if (url.origin === base.origin && url.pathname.startsWith(base.pathname)) {
+                await cache.delete(request);
+              }
+            }
+          }
+          console.log('[PWA Update] Uygulama önbelleği (cache) başarıyla silindi.');
         } catch (e) {
           console.error('[PWA Update] Önbellek silinirken hata oluştu:', e);
         }
@@ -119,6 +127,7 @@
         try {
           const registrations = await navigator.serviceWorker.getRegistrations();
           for (let registration of registrations) {
+            if (!registration.scope || !registration.scope.startsWith(base.href)) continue;
             const swUrl = registration.active?.scriptURL || registration.installing?.scriptURL || registration.waiting?.scriptURL || '';
             if (swUrl.includes('firebase-messaging-sw')) {
               console.log('[PWA Update] Firebase Messaging SW korunuyor:', swUrl);
