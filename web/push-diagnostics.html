@@ -22,15 +22,20 @@
         ' (Son yenileme: ' + new Date().toLocaleTimeString('tr-TR') + ')';
       let swText = 'Firebase SW: desteklenmiyor';
       if ('serviceWorker' in navigator) {
-        const baseHref = new URL('.', window.location.href).href;
+        const scope = new URL('firebase-cloud-messaging-push-scope', location.href).href;
+        const script = new URL('firebase-messaging-sw.js', location.href);
         const regs = await navigator.serviceWorker.getRegistrations();
-        const fbReg = regs.find(r => {
-          const u = r.active?.scriptURL || r.installing?.scriptURL || r.waiting?.scriptURL || '';
-          return r.scope.startsWith(baseHref) && u.includes('firebase-messaging-sw');
-        });
-        const sub = fbReg ? await fbReg.pushManager.getSubscription() : null;
-        swText = 'Firebase SW: ' + (fbReg ? (fbReg.active ? 'aktif' : 'bekliyor') : 'YOK') +
-          ' · Push aboneliği: ' + (sub ? 'var' : 'YOK');
+        const reg = regs.find(candidate => candidate.scope === scope);
+        const worker = reg?.active || reg?.waiting || reg?.installing;
+        const actual = worker && new URL(worker.scriptURL);
+        const matches = actual && actual.origin === script.origin && actual.pathname === script.pathname;
+        const sub = matches ? await reg.pushManager.getSubscription() : null;
+        swText = [
+          'Bildirim izni: ' + (window.Notification?.permission ?? 'desteklenmiyor'),
+          'Kapsam: ' + (reg?.scope ?? 'kayıt yok'),
+          'Firebase SW: ' + (matches ? worker.state : 'beklenen script bulunamadı'),
+          'Push aboneliği: ' + (matches ? (sub ? 'var' : 'YOK') : 'ölçülemedi')
+        ].join(' · ');
       }
       document.getElementById('sw-status').textContent = swText;
       document.getElementById('events').replaceChildren(...data.events.slice().reverse().map(item => {
