@@ -686,11 +686,6 @@ class CompiledApp {
       _1950: Object.is,
       _1955: (o, c) => o instanceof c,
       _1956: o => Object.keys(o),
-      _1958: (o) => {
-        const typeofValue = typeof o;
-        return (typeofValue === 'object') ||
-            typeofValue === 'function';
-      },
       _1960: (o, a) => o + a,
       _2010: x0 => new Array(x0),
       _2012: x0 => x0.length,

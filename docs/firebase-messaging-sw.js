@@ -3,7 +3,6 @@
 
 importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js");
-importScripts("push-diagnostics.js");
 
 firebase.initializeApp({
   apiKey: "AIzaSyBxQrbpgkVPWkou0HiMGGf_cpQ5UK29LQU",
@@ -52,14 +51,11 @@ self.registration.showNotification = function(title, options) {
 self.addEventListener('push', function(event) {
   if (!event.data) {
     // iOS: data gelse de gelmese de showNotification çağrılmalı (budget ihlali olmasın)
-    event.waitUntil(Promise.all([
+    event.waitUntil(
       self.registration.showNotification('WP Sayım', {
         body: 'Yeni bir bildiriminiz var.',
-      }),
-      self.wpSayimDiagnostics
-        ? self.wpSayimDiagnostics.pushReceived(false, 'WP Sayım').catch(function() {})
-        : Promise.resolve()
-    ]));
+      })
+    );
     return;
   }
 
@@ -93,11 +89,7 @@ self.addEventListener('push', function(event) {
     });
   });
 
-  const diagPromise = self.wpSayimDiagnostics
-    ? self.wpSayimDiagnostics.pushReceived(true, title).catch(function() {})
-    : Promise.resolve();
-
-  event.waitUntil(Promise.all([promise, diagPromise]));
+  event.waitUntil(promise);
 });
 
 // ─── iOS PUSH SUBSCRIPTION RENEWAL ────────────────────────────────
@@ -124,27 +116,19 @@ self.addEventListener('pushsubscriptionchange', function(event) {
     }).then(function(newSubscription) {
       console.log('[firebase-messaging-sw.js] Yeni subscription alındı:', newSubscription.endpoint);
       return clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(windowClients) {
-        const diagPromise = self.wpSayimDiagnostics
-          ? self.wpSayimDiagnostics.subscriptionChanged(windowClients.length > 0, Boolean(newSubscription)).catch(function() {})
-          : Promise.resolve();
         windowClients.forEach(function(client) {
           client.postMessage({
             type: 'SUBSCRIPTION_CHANGED',
             newEndpoint: newSubscription.endpoint
           });
         });
-        return diagPromise;
       });
     }).catch(function(err) {
       console.error('[firebase-messaging-sw.js] Yeni subscription alınamadı:', err);
       return clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(windowClients) {
-        const diagPromise = self.wpSayimDiagnostics
-          ? self.wpSayimDiagnostics.subscriptionChanged(windowClients.length > 0, false).catch(function() {})
-          : Promise.resolve();
         windowClients.forEach(function(client) {
           client.postMessage({ type: 'SUBSCRIPTION_EXPIRED' });
         });
-        return diagPromise;
       });
     })
   );

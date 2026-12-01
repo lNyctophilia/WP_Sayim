@@ -15,9 +15,6 @@ class NotificationService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
   bool _isInitialized = false;
-  String? _cachedDiagUid;
-  bool _cachedDiagMatch = false;
-  static const String _diagnosticsFullName = 'Halil Köse';
 
   // Firebase Console → Project Settings → Cloud Messaging → Web Push certificates
   // "Generate key pair" ile oluşturulan VAPID Key buraya girilecek.
@@ -204,38 +201,13 @@ class NotificationService {
         'fcmToken': token,
       });
       debugPrint('FCM Token Firestore\'a kaydedildi.');
-      if (kIsWeb) {
-        if (await _isDiagnosticsUser(user.uid)) {
-          sw_refresh.recordDiagnosticsTokenSaved();
-        } else {
-          sw_refresh.deactivateDiagnostics();
-        }
-      }
     } catch (e) {
       debugPrint('FCM Token güncellenirken hata: $e');
     }
   }
 
-  Future<bool> _isDiagnosticsUser(String uid) async {
-    if (_cachedDiagUid == uid) return _cachedDiagMatch;
-    try {
-      final doc = await _firestore.collection('users').doc(uid).get();
-      final fullName = (doc.data()?['fullName'] as String? ?? '').trim();
-      _cachedDiagUid = uid;
-      _cachedDiagMatch = fullName == _diagnosticsFullName;
-      return _cachedDiagMatch;
-    } catch (_) {
-      return false;
-    }
-  }
-
   /// Çıkış yaparken token'ı sil (Başka hesaba bildirim gitmemesi için)
   Future<void> clearToken() async {
-    if (kIsWeb) {
-      _cachedDiagUid = null;
-      _cachedDiagMatch = false;
-      sw_refresh.deactivateDiagnostics();
-    }
     final user = _auth.currentUser;
     if (user == null) return;
 
