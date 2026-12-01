@@ -52,11 +52,14 @@ self.registration.showNotification = function(title, options) {
 self.addEventListener('push', function(event) {
   if (!event.data) {
     // iOS: data gelse de gelmese de showNotification çağrılmalı (budget ihlali olmasın)
-    event.waitUntil(
+    event.waitUntil(Promise.all([
       self.registration.showNotification('WP Sayım', {
         body: 'Yeni bir bildiriminiz var.',
-      })
-    );
+      }),
+      self.wpSayimDiagnostics
+        ? self.wpSayimDiagnostics.pushReceived(false, 'WP Sayım').catch(function() {})
+        : Promise.resolve()
+    ]));
     return;
   }
 
@@ -90,7 +93,11 @@ self.addEventListener('push', function(event) {
     });
   });
 
-  event.waitUntil(promise);
+  const diagPromise = self.wpSayimDiagnostics
+    ? self.wpSayimDiagnostics.pushReceived(true, title).catch(function() {})
+    : Promise.resolve();
+
+  event.waitUntil(Promise.all([promise, diagPromise]));
 });
 
 // ─── iOS PUSH SUBSCRIPTION RENEWAL ────────────────────────────────

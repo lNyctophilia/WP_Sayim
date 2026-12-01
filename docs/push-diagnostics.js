@@ -50,5 +50,10 @@
       append(value, { event: 'subscription-change', hasWindow, hasSubscription });
       return true;
     }),
+    pushReceived: (hasData, title) => state(value => {
+      if (!value.enabled || !value.active) return false;
+      append(value, { event: 'push-received', hasData: Boolean(hasData), title: title || '' });
+      return true;
+    }),
   };
 })();
