@@ -7,3 +7,7 @@ bool checkAndClearSwRefreshFlag() => false;
 void addFcmTokenRefreshListener(Function callback, {Function? onExpired}) {
   // Native platformlarda service worker yok, bir şey yapma
 }
+
+void recordDiagnosticsTokenSaved() {}
+
+void deactivateDiagnostics() {}

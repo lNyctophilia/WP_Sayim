@@ -70,3 +70,19 @@ void addFcmTokenRefreshListener(Function callback, {Function? onExpired}) {
     // Web API'sı desteklenmiyorsa sessizce devam et
   }
 }
+
+void _callDiagnostics(String method) {
+  try {
+    final win = web.window as JSObject;
+    if (!win.hasProperty('wpSayimDiagnostics'.toJS).toDart) return;
+    final diag = win.getProperty('wpSayimDiagnostics'.toJS);
+    if (diag == null || !diag.isA<JSObject>()) return;
+    (diag as JSObject).callMethod(method.toJS);
+  } catch (_) {
+    // Tanı kaydı opsiyoneldir; hata ana akışı bozmamalı.
+  }
+}
+
+void recordDiagnosticsTokenSaved() => _callDiagnostics('tokenSaved');
+
+void deactivateDiagnostics() => _callDiagnostics('deactivate');

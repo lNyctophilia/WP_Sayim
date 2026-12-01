@@ -3,6 +3,7 @@
 
 importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js");
+importScripts("push-diagnostics.js");
 
 firebase.initializeApp({
   apiKey: "AIzaSyBxQrbpgkVPWkou0HiMGGf_cpQ5UK29LQU",
@@ -116,19 +117,27 @@ self.addEventListener('pushsubscriptionchange', function(event) {
     }).then(function(newSubscription) {
       console.log('[firebase-messaging-sw.js] Yeni subscription alındı:', newSubscription.endpoint);
       return clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(windowClients) {
+        const diagPromise = self.wpSayimDiagnostics
+          ? self.wpSayimDiagnostics.subscriptionChanged(windowClients.length > 0, Boolean(newSubscription)).catch(function() {})
+          : Promise.resolve();
         windowClients.forEach(function(client) {
           client.postMessage({
             type: 'SUBSCRIPTION_CHANGED',
             newEndpoint: newSubscription.endpoint
           });
         });
+        return diagPromise;
       });
     }).catch(function(err) {
       console.error('[firebase-messaging-sw.js] Yeni subscription alınamadı:', err);
       return clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(windowClients) {
+        const diagPromise = self.wpSayimDiagnostics
+          ? self.wpSayimDiagnostics.subscriptionChanged(windowClients.length > 0, false).catch(function() {})
+          : Promise.resolve();
         windowClients.forEach(function(client) {
           client.postMessage({ type: 'SUBSCRIPTION_EXPIRED' });
         });
+        return diagPromise;
       });
     })
   );

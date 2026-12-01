@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WP Sayım bildirim tanısı</title>
+<h1>Bildirim tanısı</h1>
+<p>Bu tarayıcıda kaydı etkinleştirdikten sonra Halil Köse hesabıyla main uygulamasını açın. Son 50 olay bu cihazda tutulur. Saatler cihazın yerel saatidir.</p>
+<button id="toggle" disabled></button> <button id="refresh">Yenile</button>
+<p id="status" role="status"></p><ol id="events"></ol>
+<script src="push-diagnostics.js"></script>
+<script>
+  async function render(toggle = false) {
+    const button = document.getElementById('toggle');
+    try {
+      let data = await wpSayimDiagnostics.read();
+      if (toggle) data = await wpSayimDiagnostics.enable(!data.enabled);
+      button.textContent = data.enabled ? 'Kaydı kapat ve sil' : 'Bu cihazda etkinleştir';
+      button.disabled = false;
+      document.getElementById('status').textContent = !data.enabled ? 'Kapalı' :
+        data.active ? 'Kayıt etkin' : 'Test hesabının token kaydı bekleniyor';
+      document.getElementById('events').replaceChildren(...data.events.slice().reverse().map(item => {
+        const li = document.createElement('li');
+        const detail = item.event === 'token-saved' ? 'Token Firestore’a yazıldı' :
+          'Abonelik değişti · WP Sayım penceresi: ' + (item.hasWindow ? 'var' : 'yok') +
+          ' · Olayda yeni abonelik: ' + (item.hasSubscription ? 'var' : 'yok');
+        li.textContent = new Date(item.time).toLocaleString('tr-TR') + ' — ' + detail;
+        return li;
+      }));
+    } catch {
+      document.getElementById('status').textContent = 'Cihazdaki tanı kaydına erişilemedi.';
+    }
+  }
+  document.getElementById('toggle').onclick = () => render(true);
+  document.getElementById('refresh').onclick = () => render();
+  render();
+</script></html>
