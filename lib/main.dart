@@ -7,6 +7,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'firebase_options.dart';
 import 'core/services/language_service.dart';
 import 'core/services/storage_service.dart';
+import 'core/services/in_app_update_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_service.dart';
 import 'core/constants/app_colors.dart';
@@ -70,6 +71,9 @@ class _DayTrackAppState extends State<DayTrackApp> {
     // Dil ve Tema değişiminde rebuild
     widget.lang.addListener(_onRebuild);
     widget.themeService.addListener(_onRebuild);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      InAppUpdateService.checkForUpdate();
+    });
   }
 
   @override
