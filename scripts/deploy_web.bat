@@ -54,8 +54,4 @@ echo   WEB DEPLOY TAMAMLANDI!
 echo   Site: https://lnyctophilia.github.io/WP_Sayim/
 echo ===================================
 echo.
-
-echo ===================================
-echo   [5/5] APK YAMASI GONDERILIYOR (Shorebird)
-echo ===================================
-call scripts\made_patch.bat
+pause

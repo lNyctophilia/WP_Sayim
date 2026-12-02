@@ -100,6 +100,23 @@ class _DayTrackAppState extends State<DayTrackApp> {
         title: 'WP Sayım',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.darkTheme,
+        builder: (context, child) {
+          if (child == null) return const SizedBox.shrink();
+          // Yalnızca Android APK'da sistem navigasyon çubuğunun altında içerik kalmasını önle (Web PWA etkilenmez)
+          if (!kIsWeb && Platform.isAndroid) {
+            return ColoredBox(
+              color: AppColors.background,
+              child: SafeArea(
+                top: false,
+                left: false,
+                right: false,
+                bottom: true,
+                child: child,
+              ),
+            );
+          }
+          return child;
+        },
         home: AppRouter(
           storage: widget.storage,
           lang: widget.lang,
