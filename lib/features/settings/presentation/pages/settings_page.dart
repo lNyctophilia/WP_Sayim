@@ -882,19 +882,17 @@ class _NotificationHelpSheetState extends State<_NotificationHelpSheet> {
     super.dispose();
   }
 
-  void _startTest() async {
+  void _startTest() {
     setState(() {
       _countdown = 5;
     });
 
-    // Send notification trigger via Cloudflare Worker
+    // Send notification trigger via Cloudflare Worker (5s server-side delay so user can exit/kill app)
     final uid = AuthService().currentFirebaseUser?.uid;
     if (uid != null) {
-      try {
-        await CloudflareApiService().notifyTest(userId: uid);
-      } catch (e) {
+      CloudflareApiService().notifyTest(userId: uid, delaySeconds: 5).catchError((e) {
         debugPrint('Error triggering test notification: $e');
-      }
+      });
     }
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {

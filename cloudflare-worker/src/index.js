@@ -490,88 +490,102 @@ async function handleApprovalNotification(body, db, fcm, env) {
 }
 
 // 11. POST /api/notify/test
-async function handleTestNotification(body, db, fcm, env) {
+async function handleTestNotification(body, db, fcm, env, ctx) {
   const { userId } = body;
   if (!userId) return { ok: true, skipped: 'no_userId' };
 
-  const userDoc = await db.getDoc('users', userId);
-  if (!userDoc) return { ok: true, skipped: 'no_user' };
+  const delaySec = Math.min(Math.max(Number(body.delaySeconds) || 0, 0), 10);
 
-  const hasEmail = userDoc.email && userDoc.email.trim() !== '';
-  const fcmToken = userDoc.fcmToken;
+  const execute = async () => {
+    const userDoc = await db.getDoc('users', userId);
+    if (!userDoc) return { ok: true, skipped: 'no_user' };
 
-  if (hasEmail) {
-    await sendEmailJSEmail(
-      userDoc.email,
-      'WP Sayım - Bildirim Testi',
-      'Bu bir test e-postasıdır. Eğer bu mesajı alıyorsanız, bildirim sisteminiz başarıyla çalışıyor demektir.',
-      env
-    );
+    const hasEmail = userDoc.email && userDoc.email.trim() !== '';
+    const fcmToken = userDoc.fcmToken;
 
-    await db.addDoc('notifications', {
-      userId,
-      title: 'Test E-postası Gönderildi',
-      body: 'E-posta adresinize test maili gönderildi. Lütfen gelen kutunuzu kontrol edin.',
-      type: 'test',
-      relatedId: '',
-      createdAt: new Date().toISOString(),
-      isRead: false,
-    });
-  } else {
-    if (fcmToken) {
-      const appUrl = env?.APP_BASE_URL || (env?.IS_BETA === 'true' ? 'https://wp-sayim-beta.web.app/' : 'https://lnyctophilia.github.io/WP_Sayim/');
-      const message = {
-        token: fcmToken,
-        notification: {
-          title: 'Test Bildirimi',
-          body: 'Uygulama kapalıyken (veya arka plandayken) de bildirim alabiliyorsunuz. Harika!',
-        },
-        apns: {
-          headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
-        },
-        android: {
-          priority: 'high',
-          notification: { channelId: 'sayim_notifications', defaultSound: true, tag: `test_${userId}` },
-        },
-        webpush: {
-          headers: { Urgency: 'high', TTL: '86400' },
+    if (hasEmail) {
+      await sendEmailJSEmail(
+        userDoc.email,
+        'WP Sayım - Bildirim Testi',
+        'Bu bir test e-postasıdır. Eğer bu mesajı alıyorsanız, bildirim sisteminiz başarıyla çalışıyor demektir.',
+        env
+      );
+
+      await db.addDoc('notifications', {
+        userId,
+        title: 'Test E-postası Gönderildi',
+        body: 'E-posta adresinize test maili gönderildi. Lütfen gelen kutunuzu kontrol edin.',
+        type: 'test',
+        relatedId: '',
+        createdAt: new Date().toISOString(),
+        isRead: false,
+      });
+    } else {
+      if (fcmToken) {
+        const appUrl = env?.APP_BASE_URL || (env?.IS_BETA === 'true' ? 'https://wp-sayim-beta.web.app/' : 'https://lnyctophilia.github.io/WP_Sayim/');
+        const message = {
+          token: fcmToken,
           notification: {
             title: 'Test Bildirimi',
             body: 'Uygulama kapalıyken (veya arka plandayken) de bildirim alabiliyorsunuz. Harika!',
-            requireInteraction: true,
-            vibrate: [200, 100, 200],
           },
-          fcmOptions: { link: appUrl },
-        },
-        data: {
-          type: 'test',
-          title: 'Test Bildirimi',
-          body: 'Uygulama kapalıyken (veya arka plandayken) de bildirim alabiliyorsunuz. Harika!',
-          link: appUrl,
-        },
-      };
+          apns: {
+            headers: { 'apns-priority': '10', 'apns-push-type': 'alert' },
+          },
+          android: {
+            priority: 'high',
+            notification: { channelId: 'sayim_notifications', defaultSound: true, tag: `test_${userId}` },
+          },
+          webpush: {
+            headers: { Urgency: 'high', TTL: '86400' },
+            notification: {
+              title: 'Test Bildirimi',
+              body: 'Uygulama kapalıyken (veya arka plandayken) de bildirim alabiliyorsunuz. Harika!',
+              requireInteraction: true,
+              vibrate: [200, 100, 200],
+            },
+            fcmOptions: { link: appUrl },
+          },
+          data: {
+            type: 'test',
+            title: 'Test Bildirimi',
+            body: 'Uygulama kapalıyken (veya arka plandayken) de bildirim alabiliyorsunuz. Harika!',
+            link: appUrl,
+          },
+        };
 
-      try {
-        await fcm.send(message);
-        await resetFcmTokenFailCount(db, userId, userDoc, env);
-      } catch (pushErr) {
-        console.error(`sendTestNotification: Push error (userId: ${userId}, code: ${pushErr.code}, retries: ${pushErr.retries ?? 0}):`, pushErr);
-        await handleFcmTokenError(db, userId, userDoc, pushErr, env);
+        try {
+          await fcm.send(message);
+          await resetFcmTokenFailCount(db, userId, userDoc, env);
+        } catch (pushErr) {
+          console.error(`sendTestNotification: Push error (userId: ${userId}, code: ${pushErr.code}, retries: ${pushErr.retries ?? 0}):`, pushErr);
+          await handleFcmTokenError(db, userId, userDoc, pushErr, env);
+        }
       }
+
+      await db.addDoc('notifications', {
+        userId,
+        title: 'Test Bildirimi',
+        body: 'Uygulama kapalıyken (veya arka plandayken) de bildirim alabiliyorsunuz. Harika!',
+        type: 'test',
+        relatedId: '',
+        createdAt: new Date().toISOString(),
+        isRead: false,
+      });
     }
 
-    await db.addDoc('notifications', {
-      userId,
-      title: 'Test Bildirimi',
-      body: 'Uygulama kapalıyken (veya arka plandayken) de bildirim alabiliyorsunuz. Harika!',
-      type: 'test',
-      relatedId: '',
-      createdAt: new Date().toISOString(),
-      isRead: false,
-    });
+    return { ok: true };
+  };
+
+  if (delaySec > 0 && ctx && typeof ctx.waitUntil === 'function') {
+    ctx.waitUntil((async () => {
+      await new Promise(r => setTimeout(r, delaySec * 1000));
+      await execute();
+    })());
+    return { ok: true, delayedSeconds: delaySec };
   }
 
-  return { ok: true };
+  return await execute();
 }
 
 // 12. POST /api/notify/davet-grup-changed
@@ -1011,7 +1025,7 @@ export default {
       // Standard notification routes
       const handler = routes[path];
       if (handler && typeof handler === 'function') {
-        const result = await handler(body, db, fcm, env);
+        const result = await handler(body, db, fcm, env, ctx);
         return jsonResponse(result);
       }
 

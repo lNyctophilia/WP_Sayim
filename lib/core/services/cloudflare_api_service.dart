@@ -150,9 +150,10 @@ class CloudflareApiService {
   }
 
   /// Test bildirimi gönder (sendTestNotification)
-  Future<void> notifyTest({required String userId}) async {
+  Future<void> notifyTest({required String userId, int delaySeconds = 5}) async {
     await _post('/api/notify/test', {
       'userId': userId,
+      if (delaySeconds > 0) 'delaySeconds': delaySeconds,
     });
   }
 
